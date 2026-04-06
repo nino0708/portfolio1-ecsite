@@ -130,3 +130,6 @@ sudo systemctl restart nginx
 | ec_products | product_id (S) | なし | category-index |
 | ec_cart | user_id (S) | product_id (S) | なし |
 | ec_orders | order_id (S) | なし | user-id-index |
+
+
+
