@@ -135,4 +135,4 @@ sudo systemctl restart nginx
 
 ## インフラ構成図
 
-![EC Site Architecture](./README/ec-site.png)
+![EC Site Architecture](./Documents/other/ec-site.png)
