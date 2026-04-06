@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXUS SHOP</title>
+  <link rel="stylesheet" href="/frontend/css/style.css">
+  <style>
+    .hero {
+      padding: 5rem 2rem 3rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(124,106,247,0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero h1 {
+      font-family: var(--font-en);
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 700;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, #fff 30%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem;
+    }
+    .hero p { color: var(--text-muted); font-size: 1.05rem; max-width: 500px; margin: 0 auto 2rem; }
+
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 3rem;
+    }
+    .filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-family: var(--font-ja);
+      transition: all var(--transition);
+    }
+    .filter-btn:hover, .filter-btn.active {
+      border-color: var(--accent);
+      color: var(--accent2);
+      background: rgba(124,106,247,0.1);
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.5rem;
+      padding-bottom: 4rem;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .product-card:hover {
+      border-color: rgba(124,106,247,0.5);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+    .product-img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: block;
+    }
+    .product-info { padding: 1.25rem; }
+    .product-category {
+      font-size: 0.75rem;
+      color: var(--accent2);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.4rem;
+      font-family: var(--font-en);
+    }
+    .product-name {
+      font-size: 1rem;
+      font-weight: 500;
+      margin-bottom: 0.75rem;
+      line-height: 1.4;
+    }
+    .product-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .product-price {
+      font-family: var(--font-en);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+    .add-cart-btn {
+      background: rgba(124,106,247,0.15);
+      border: 1px solid rgba(124,106,247,0.3);
+      color: var(--accent2);
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-family: var(--font-ja);
+      transition: all var(--transition);
+    }
+    .add-cart-btn:hover { background: rgba(124,106,247,0.3); }
+  </style>
+</head>
+<body>
+  <header id="header"></header>
+
+  <main>
+    <section class="hero">
+      <h1>NEXUS SHOP</h1>
+      <p>厳選されたガジェット・アクセサリーをお届けします</p>
+    </section>
+
+    <div class="container">
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-category="">すべて</button>
+        <button class="filter-btn" data-category="electronics">電子機器</button>
+        <button class="filter-btn" data-category="accessories">アクセサリー</button>
+      </div>
+
+      <div id="products-container">
+        <div class="loading-center"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/frontend/js/common.js"></script>
+  <script>
+    let allProducts = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderHeader();
+      await loadProducts();
+
+      document.getElementById("filters").addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-btn");
+        if (!btn) return;
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderProducts(btn.dataset.category);
+      });
+    });
+
+    async function loadProducts() {
+      try {
+        allProducts = await api("/products/");
+        renderProducts("");
+      } catch (err) {
+        document.getElementById("products-container").innerHTML = 
+          `<p style="text-align:center;color:var(--text-muted);padding:3rem">商品の読み込みに失敗しました</p>`;
+      }
+    }
+
+    function renderProducts(category) {
+      const filtered = category ? allProducts.filter(p => p.category === category) : allProducts;
+      const container = document.getElementById("products-container");
+
+      if (!filtered.length) {
+        container.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:3rem">商品がありません</p>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="products-grid">
+          ${filtered.map(p => `
+            <div class="product-card" onclick="location.href='/pages/product.html?id=${p.product_id}'">
+              <img src="${p.image_url}" alt="${p.name}" class="product-img" loading="lazy">
+              <div class="product-info">
+                <div class="product-category">${p.category}</div>
+                <div class="product-name">${p.name}</div>
+                <div class="product-footer">
+                  <span class="product-price">${formatPrice(p.price)}</span>
+                  <button class="add-cart-btn" onclick="event.stopPropagation(); addToCart('${p.product_id}')">
+                    + カート
+                  </button>
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    async function addToCart(productId) {
+      if (!localStorage.getItem("token")) {
+        showToast("ログインが必要です", "error");
+        setTimeout(() => location.href = "/pages/login.html", 1000);
+        return;
+      }
+      try {
+        await api("/cart/", { method: "POST", body: JSON.stringify({ product_id: productId, quantity: 1 }) });
+        showToast("カートに追加しました 🛒", "success");
+        updateCartBadge();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+  </script>
+</body>
+</html>

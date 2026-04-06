@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ログイン | NEXUS SHOP</title>
+  <link rel="stylesheet" href="/frontend/css/style.css">
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background: radial-gradient(ellipse at 50% 0%, rgba(124,106,247,0.1) 0%, transparent 60%);
+    }
+    .auth-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+    }
+    .auth-logo {
+      font-family: var(--font-en);
+      font-size: 1.6rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+      text-align: center;
+    }
+    .auth-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 0.4rem;
+    }
+    .auth-sub {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .auth-footer {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .auth-footer a { color: var(--accent2); }
+    .auth-footer a:hover { text-decoration: underline; }
+    .error-msg {
+      background: rgba(248,113,113,0.1);
+      border: 1px solid rgba(248,113,113,0.3);
+      color: var(--danger);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-box">
+      <div class="auth-logo">NEXUS SHOP</div>
+      <h1 class="auth-title">ログイン</h1>
+      <p class="auth-sub">アカウントにサインインしてください</p>
+
+      <div class="error-msg" id="error"></div>
+
+      <div class="form-group">
+        <label>メールアドレス</label>
+        <input type="email" id="email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>パスワード</label>
+        <input type="password" id="password" placeholder="パスワードを入力">
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;padding:0.9rem;margin-top:0.5rem" onclick="login()" id="submit-btn">
+        ログイン
+      </button>
+
+      <div class="auth-footer">
+        アカウントをお持ちでない方は <a href="/pages/register.html">新規登録</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/frontend/js/common.js"></script>
+  <script>
+    // 既にログイン済みの場合はリダイレクト
+    if (localStorage.getItem("token")) location.href = "/index.html";
+
+    document.getElementById("password").addEventListener("keypress", e => {
+      if (e.key === "Enter") login();
+    });
+
+    async function login() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const errorEl = document.getElementById("error");
+      const btn = document.getElementById("submit-btn");
+
+      if (!email || !password) {
+        errorEl.textContent = "メールアドレスとパスワードを入力してください";
+        errorEl.style.display = "block";
+        return;
+      }
+
+      btn.textContent = "ログイン中...";
+      btn.disabled = true;
+      errorEl.style.display = "none";
+
+      try {
+        const data = await api("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password })
+        });
+        localStorage.setItem("token", data.access_token);
+        localStorage.setItem("user", JSON.stringify({ name: data.user_name, email }));
+        location.href = "/index.html";
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = "block";
+        btn.textContent = "ログイン";
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

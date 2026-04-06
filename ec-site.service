@@ -1,0 +1,23 @@
+[Unit]
+Description=NEXUS SHOP FastAPI Application
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/var/www/ec-site/backend
+ExecStart=/usr/local/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 2
+Restart=always
+RestartSec=5
+
+# 環境変数（本番環境では値を必ず変更すること）
+Environment="AWS_REGION=ap-northeast-1"
+Environment="SECRET_KEY=change-this-to-a-strong-random-secret-key"
+
+# ログ出力
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ec-site
+
+[Install]
+WantedBy=multi-user.target

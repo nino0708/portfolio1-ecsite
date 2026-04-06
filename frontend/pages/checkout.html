@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ご注文手続き | NEXUS SHOP</title>
+  <link rel="stylesheet" href="/frontend/css/style.css">
+  <style>
+    .checkout-page { padding: 3rem 0 5rem; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 2rem; }
+
+    .steps {
+      display: flex;
+      gap: 0;
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+    }
+    .step {
+      flex: 1;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      position: relative;
+    }
+    .step.active { color: var(--accent2); }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 0.4rem;
+      font-family: var(--font-en);
+      font-size: 0.8rem;
+    }
+    .step.active .step-num { border-color: var(--accent); background: rgba(124,106,247,0.15); color: var(--accent2); }
+    .step.done .step-num { border-color: var(--success); background: rgba(74,222,128,0.15); color: var(--success); }
+
+    .checkout-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      color: var(--accent2);
+    }
+
+    /* Payment dummy */
+    .payment-methods { display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .pay-method {
+      flex: 1;
+      min-width: 120px;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .pay-method.selected { border-color: var(--accent); color: var(--accent2); background: rgba(124,106,247,0.1); }
+    .pay-method span { display: block; font-size: 1.4rem; margin-bottom: 0.3rem; }
+
+    .card-fields { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+    .card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+    .dummy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      color: #fbbf24;
+      background: rgba(251,191,36,0.1);
+      border: 1px solid rgba(251,191,36,0.2);
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      margin-bottom: 1rem;
+    }
+
+    .order-sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      position: sticky;
+      top: 84px;
+    }
+    .order-sidebar h2 { font-size: 1rem; font-weight: 600; margin-bottom: 1.25rem; }
+    .sidebar-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+    }
+    .sidebar-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      border-top: 1px solid var(--border);
+      padding-top: 0.75rem;
+      margin: 0.5rem 0 1.25rem;
+    }
+    .sidebar-total span:last-child { color: var(--accent2); font-family: var(--font-en); }
+
+    /* Complete screen */
+    .order-complete {
+      text-align: center;
+      padding: 4rem 2rem;
+    }
+    .complete-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(74,222,128,0.15);
+      border: 2px solid var(--success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      margin: 0 auto 1.5rem;
+      animation: pop 0.5s ease;
+    }
+    @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+    .complete-title { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.75rem; }
+    .complete-sub { color: var(--text-muted); margin-bottom: 2rem; }
+    .order-id-badge {
+      font-family: var(--font-en);
+      font-size: 0.85rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 0.5rem 1.25rem;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 2rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 768px) {
+      .checkout-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header id="header"></header>
+  <main>
+    <div class="container checkout-page">
+      <h1>ご注文手続き</h1>
+
+      <div class="steps">
+        <div class="step done"><div class="step-num">✓</div>カート</div>
+        <div class="step active"><div class="step-num">2</div>配送情報</div>
+        <div class="step active"><div class="step-num">3</div>お支払い</div>
+        <div class="step" id="step-confirm"><div class="step-num">4</div>確認</div>
+      </div>
+
+      <div id="content">
+        <div class="loading-center"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/frontend/js/common.js"></script>
+  <script>
+    let cartItems = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderHeader();
+      if (!requireAuth()) return;
+      try {
+        cartItems = await api("/cart/");
+        if (!cartItems.length) {
+          location.href = "/pages/cart.html";
+          return;
+        }
+        renderCheckout();
+      } catch {
+        showToast("エラーが発生しました", "error");
+      }
+    });
+
+    function renderCheckout() {
+      const total = cartItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
+      document.getElementById("content").innerHTML = `
+        <div class="checkout-layout">
+          <div>
+            <div class="section-card">
+              <div class="section-title">📦 配送先情報</div>
+              <div class="form-group"><label>お名前</label><input type="text" id="ship-name" placeholder="山田 太郎"></div>
+              <div class="form-group"><label>住所</label><input type="text" id="ship-addr" placeholder="東京都渋谷区..."></div>
+              <div class="form-group"><label>電話番号</label><input type="tel" id="ship-phone" placeholder="090-0000-0000"></div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title">💳 お支払い方法</div>
+              <div class="dummy-badge">⚠️ デモ環境 — 実際の決済は行われません</div>
+              <div class="payment-methods">
+                <div class="pay-method selected" onclick="selectPay(this)"><span>💳</span>クレジットカード</div>
+                <div class="pay-method" onclick="selectPay(this)"><span>🏦</span>銀行振込</div>
+                <div class="pay-method" onclick="selectPay(this)"><span>💰</span>代金引換</div>
+              </div>
+              <div class="card-fields">
+                <div class="form-group"><label>カード番号</label><input type="text" placeholder="4242 4242 4242 4242" maxlength="19"></div>
+                <div class="card-row">
+                  <div class="form-group"><label>有効期限</label><input type="text" placeholder="MM / YY" maxlength="7"></div>
+                  <div class="form-group"><label>CVV</label><input type="text" placeholder="123" maxlength="3"></div>
+                </div>
+                <div class="form-group"><label>カード名義</label><input type="text" placeholder="TARO YAMADA"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="order-sidebar">
+            <h2>注文内容</h2>
+            ${cartItems.map(i => `
+              <div class="sidebar-item">
+                <span>${i.name} × ${i.quantity}</span>
+                <span>${formatPrice(i.price * i.quantity)}</span>
+              </div>
+            `).join("")}
+            <div class="sidebar-item">
+              <span>送料</span>
+              <span style="color:var(--success)">無料</span>
+            </div>
+            <div class="sidebar-total">
+              <span>合計（税込）</span>
+              <span>${formatPrice(total)}</span>
+            </div>
+            <button class="btn btn-primary" style="width:100%;padding:0.9rem" onclick="placeOrder()">
+              注文を確定する
+            </button>
+            <a href="/pages/cart.html" class="btn btn-outline" style="width:100%;padding:0.75rem;margin-top:0.75rem;display:flex">
+              ← カートに戻る
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectPay(el) {
+      document.querySelectorAll(".pay-method").forEach(e => e.classList.remove("selected"));
+      el.classList.add("selected");
+    }
+
+    async function placeOrder() {
+      const name = document.getElementById("ship-name").value.trim();
+      const addr = document.getElementById("ship-addr").value.trim();
+      const phone = document.getElementById("ship-phone").value.trim();
+
+      if (!name || !addr || !phone) {
+        showToast("配送先情報をすべて入力してください", "error");
+        return;
+      }
+
+      try {
+        const order = await api("/orders/", {
+          method: "POST",
+          body: JSON.stringify({ shipping_name: name, shipping_address: addr, shipping_phone: phone })
+        });
+        renderComplete(order);
+        updateCartBadge();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    function renderComplete(order) {
+      document.getElementById("step-confirm").classList.add("done");
+      document.getElementById("step-confirm").querySelector(".step-num").textContent = "✓";
+      document.getElementById("content").innerHTML = `
+        <div class="order-complete">
+          <div class="complete-icon">✓</div>
+          <h2 class="complete-title">ご注文ありがとうございます！</h2>
+          <p class="complete-sub">ご注文を受け付けました。<br>確認メールをお送りします。</p>
+          <div class="order-id-badge">注文ID: ${order.order_id}</div>
+          <br>
+          <a href="/index.html" class="btn btn-primary" style="padding:0.9rem 2rem">
+            買い物を続ける
+          </a>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
